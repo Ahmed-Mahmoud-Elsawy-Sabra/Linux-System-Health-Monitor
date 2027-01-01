@@ -1,18 +1,22 @@
-name: Docker Image CI
-
+name: Monitor CI
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
   pull_request:
-    branches: [ "main" ]
-
+    branches: [main]
+permissions:
+  contents: read
 jobs:
-
-  build:
-
+  smoke:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
-    - uses: actions/checkout@v4
-    - name: Build the Docker image
-      run: docker build . --file Dockerfile --tag my-image-name:$(date +%s)
+      - uses: actions/checkout@v4
+      - run: bash tests/smoke.sh
+      - run: docker build -t linux-health-monitor:test .
+      - name: Container smoke test
+        run: |
+          mkdir -p "$RUNNER_TEMP/monitor-logs"
+          docker run --rm -e CPU_THRESHOLD=0 -e MEM_THRESHOLD=0 -e DISK_THRESHOLD=0 -v "$RUNNER_TEMP/monitor-logs:/app/logs" linux-health-monitor:test /app/monitor.sh --once
+          grep -Eq 'CPU=[0-9]+% MEM=[0-9]+% DISK=[0-9]+%' "$RUNNER_TEMP/monitor-logs/health.log"
+          test "$(grep -c 'ALERT:' "$RUNNER_TEMP/monitor-logs/alerts.log")" -eq 3
