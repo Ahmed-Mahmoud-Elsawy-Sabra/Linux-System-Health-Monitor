@@ -1,79 +1,24 @@
-# 🖥️ Linux System Health Monitor
+# Linux System Health Monitor
 
-A lightweight Bash-based system monitoring tool that tracks CPU, Memory, and Disk usage — containerized with Docker and automated via Cron.
+Small Bash-based tool for sampling host/container CPU, memory, and root filesystem usage. Results go to a text log, with separate threshold alerts.
 
----
-
-## Features
-
-- ✅ Real-time CPU, Memory, and Disk usage tracking
-- ⚠️ Automatic alerts when usage exceeds defined thresholds
-- 📄 Timestamped logging to persistent log files
-- 🐳 Docker containerized for portability
-- ⏰ Cron-based scheduling (runs every 5 minutes)
-
----
-
-## Thresholds (configurable in `monitor.sh`)
-
-| Metric | Default Threshold |
-|--------|-------------------|
-| CPU    | 80%               |
-| Memory | 80%               |
-| Disk   | 85%               |
-
----
-
-## Run with Docker
+## Run
 
 ```bash
-# Build the image
-docker build -t health-monitor .
-
-# Run the container
-docker run -d \
-  --name health-monitor \
-  -v $(pwd)/logs:/app/logs \
-  health-monitor
+docker build -t linux-health-monitor .
+docker run --rm --name health-monitor -v "$(pwd)/logs:/app/logs" linux-health-monitor
 ```
 
----
-
-## View Logs
+By default the container records a sample every **300 seconds (5 minutes)**. A single sample can be collected with:
 
 ```bash
-# Health metrics log
-tail -f logs/health.log
-
-# Alerts log
-tail -f logs/alerts.log
+docker run --rm -v "$(pwd)/logs:/app/logs" linux-health-monitor /app/monitor.sh --once
 ```
 
----
+Environment variables: `CPU_THRESHOLD=80`, `MEM_THRESHOLD=80`, `DISK_THRESHOLD=85`, `INTERVAL_SECONDS=300`, and `LOG_DIR=/app/logs`.
 
-## Sample Output
+Logs are written to `logs/health.log` and `logs/alerts.log` on the mounted volume. The GitHub Actions workflow **builds** the Docker image on pushes and pull requests; it does not publish the image.
 
-```
-========================================
-   System Health Report - 2024-08-01 14:32:01
-========================================
-  CPU Usage   : 23%  ✅
-  Memory Usage: 61%  ✅
-  Disk Usage  : 45%  ✅
-========================================
-```
+## Notes
 
----
-
-## Tech Stack
-
-- Bash Scripting
-- Linux (Ubuntu 22.04)
-- Docker
-- Cron
-
----
-
-## Author
-
-Ahmed Elsawy — DevOps Engineer
+CPU load is calculated from two `/proc/stat` samples taken one second apart. Memory comes from `free`; disk use comes from `df -P /`. In a Docker container, CPU and memory measurements may reflect the host or container namespace depending on runtime configuration. This is a learning/operations utility, not a replacement for Prometheus or production alerting.
