@@ -17,7 +17,7 @@ docker run --rm -v "$(pwd)/logs:/app/logs" linux-health-monitor /app/monitor.sh 
 
 Environment variables: `CPU_THRESHOLD=80`, `MEM_THRESHOLD=80`, `DISK_THRESHOLD=85`, `INTERVAL_SECONDS=300`, and `LOG_DIR=/app/logs`.
 
-Logs are written to `logs/health.log` and `logs/alerts.log` on the mounted volume. The GitHub Actions workflow **builds** the Docker image on pushes and pull requests; it does not publish the image.
+Logs are written to `logs/health.log` and `logs/alerts.log` on the mounted volume. Run `bash tests/smoke.sh` on Linux to check one-shot logging, alerts and invalid settings. CI runs the smoke test, builds the Docker image and checks container execution; it does not publish the image.
 
 ## Notes
 
